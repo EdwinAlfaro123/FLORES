@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flores Moradas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+
+  .texto {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    width: min(92vw, 900px); text-align: center; z-index: 2;
+    color: #ead9ff; padding: 6px 14px; pointer-events: none;
+    text-shadow: 0 0 24px rgba(168, 107, 255, .55);
+  }
+  #titulo {
+    top: max(18px, env(safe-area-inset-top));
+    font-family: "Great Vibes", "Segoe Script", cursive;
+    font-weight: 400; font-size: clamp(2.4rem, 7vw, 4.6rem); line-height: 1.15;
+  }
+  #mensaje {
+    bottom: max(22px, env(safe-area-inset-bottom));
+    font-family: "Cormorant Garamond", Georgia, serif; font-style: italic;
+    font-size: clamp(1.1rem, 2.6vw, 1.6rem); line-height: 1.4; color: #d6c2f5;
+  }
+
+  /* ---------- Sobre y carta ---------- */
+  /* Paleta: #A47864 #8E6E58 #6C4E3E #C8A48A #E0BFA2 #F2D9C3 #5A3D2E #A07761 #FAEADC  ·  detalle aqua */
+  #sobre-capa {
+    --aqua: #5ec8c2; --aqua-osc: #3fa9a3;
+    position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
+    background: rgba(12, 7, 4, .8); backdrop-filter: blur(6px);
+    opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s .35s;
+  }
+  #sobre-capa.abierto { opacity: 1; visibility: visible; transition: opacity .35s ease; }
+
+  .sobre {
+    position: relative; width: min(420px, 84vw); aspect-ratio: 3 / 2; perspective: 1200px; cursor: pointer;
+    transform: scale(.8); transition: transform .45s cubic-bezier(.2, .9, .3, 1.2);
+  }
+  .abierto .sobre { transform: scale(1); }
+  .leyendo .sobre { cursor: default; }
+
+  .sobre-fondo { position: absolute; inset: 0; background: #8E6E58; border-radius: 8px; box-shadow: 0 30px 60px rgba(0, 0, 0, .55); }
+  .sobre-frente { position: absolute; inset: 0; z-index: 2; border-radius: 8px; overflow: hidden; pointer-events: none; }
+  .sobre-frente::before, .sobre-frente::after { content: ""; position: absolute; inset: 0; }
+  .sobre-frente::before { background: #E0BFA2; clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%); }
+  .sobre-frente::after { background: linear-gradient(#C8A48A, #A07761); clip-path: polygon(0 100%, 50% 46%, 100% 100%); }
+
+  .sobre-solapa {
+    position: absolute; left: 0; top: 0; width: 100%; height: 58%; z-index: 3;
+    transform-origin: top; transition: transform .55s ease, z-index 0s .28s;
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .28));
+  }
+  .sobre-solapa::before {
+    content: ""; position: absolute; inset: 0; border-radius: 8px 8px 0 0;
+    background: linear-gradient(#A47864, #8E6E58); clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .sello {
+    position: absolute; left: 50%; top: 100%; width: 56px; height: 56px; transform: translate(-50%, -62%);
+    border-radius: 50%; display: grid; place-items: center; backface-visibility: hidden;
+    background: radial-gradient(circle at 35% 30%, #9be3de, var(--aqua) 45%, var(--aqua-osc));
+    color: #FAEADC; font-size: 1.5rem; box-shadow: 0 2px 6px rgba(0, 0, 0, .35), inset 0 0 0 3px rgba(255, 255, 255, .25);
+  }
+  .leyendo .sobre-solapa { transform: rotateX(180deg); z-index: 0; }
+
+  .pista {
+    position: absolute; top: 100%; left: 0; width: 100%; margin-top: 26px; text-align: center;
+    font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 1.15rem;
+    color: #F2D9C3; transition: opacity .3s ease;
+  }
+  .leyendo .pista { opacity: 0; }
+
+  .carta {
+    position: absolute; left: 50%; top: 50%; z-index: 1; width: min(540px, 90vw); max-height: 80vh; overflow: auto;
+    transform: translate(-50%, -20%) scale(.6); opacity: 0; pointer-events: none; cursor: default;
+    padding: 58px 46px 44px; border-radius: 6px; text-align: left;
+    background: #FAEADC; color: #5A3D2E;
+    border-top: 10px solid var(--aqua);
+    box-shadow: inset 0 0 0 12px #FAEADC, inset 0 0 0 13.5px var(--aqua), 0 30px 70px rgba(0, 0, 0, .6);
+    font-family: "Cormorant Garamond", Georgia, serif; font-size: clamp(1.05rem, 2.4vw, 1.25rem); line-height: 1.7;
+    scrollbar-width: thin; scrollbar-color: #C8A48A transparent;
+  }
+  .carta h2 {
+    font-family: "Great Vibes", "Segoe Script", cursive; font-weight: 400;
+    font-size: clamp(2.2rem, 6vw, 3rem); line-height: 1.2; color: #6C4E3E; text-align: center;
+  }
+  .carta h2::after {
+    content: ""; display: block; width: 84px; height: 3px; margin: 10px auto 22px;
+    border-radius: 3px; background: var(--aqua);
+  }
+  .carta p + p { margin-top: .9em; }
+  .carta .adorno { text-align: center; color: var(--aqua-osc); letter-spacing: .6em; margin: 22px 0 14px; }
+  .carta .firma {
+    text-align: right; font-family: "Great Vibes", "Segoe Script", cursive;
+    font-size: clamp(1.7rem, 4.5vw, 2.1rem); color: #A47864;
+  }
+
+  .leyendo .carta { pointer-events: auto; animation: carta-sale 1.5s .45s cubic-bezier(.4, 0, .2, 1) forwards; }
+  .leyendo .sobre-fondo, .leyendo .sobre-frente, .leyendo .sobre-solapa { animation: sobre-fuera 1.5s .45s ease-in forwards; }
+  @keyframes carta-sale {
+    0%   { transform: translate(-50%, -20%) scale(.6); clip-path: inset(0 0 55% 0); opacity: 0; z-index: 1; }
+    12%  { opacity: 1; }
+    50%  { transform: translate(-50%, -78%) scale(.6); clip-path: inset(0 0 0 0); opacity: 1; z-index: 1; }
+    51%  { z-index: 5; }
+    100% { transform: translate(-50%, -50%) scale(1); clip-path: inset(0 0 0 0); opacity: 1; z-index: 5; }
+  }
+  @keyframes sobre-fuera {
+    0%, 50% { translate: 0 0; opacity: 1; }
+    100%    { translate: 0 70vh; opacity: 0; }
+  }
+
+  #cerrar-carta {
+    position: fixed; top: 16px; right: 16px; width: 44px; height: 44px; border-radius: 50%;
+    border: 1px solid #C8A48A; background: rgba(90, 61, 46, .5); color: #FAEADC;
+    font-size: 1.5rem; line-height: 1; cursor: pointer; transition: background-color .2s ease;
+  }
+  #cerrar-carta:hover { background: #6C4E3E; }
+  #cerrar-carta:focus-visible { outline: 2px solid var(--aqua); outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ✏️ TEXTOS: cambia aquí el título y el mensaje -->
+<h1 id="titulo" class="texto">Flores para ti</h1>
+<p id="mensaje" class="texto">Porque cada flor morada me recuerda a ti.</p>
+
+<!-- Sobre y carta: aparecen al hacer clic en la tarjetita que cuelga del lazo -->
+<div id="sobre-capa" aria-hidden="true">
+  <button id="cerrar-carta" aria-label="Cerrar">×</button>
+  <div class="sobre" id="sobre">
+    <div class="sobre-fondo"></div>
+
+    <!-- ✏️ CARTA: cambia aquí el texto de la carta -->
+    <div class="carta">
+      <h2>Para ti</h2>
+      <p>Aquí va el texto de tu carta. Escribe lo que quieras decirle a esa persona especial.</p>
+      <p>Puedes añadir tantos párrafos como necesites; si la carta es larga, se podrá desplazar.</p>
+      <p class="adorno">❀❀❀</p>
+      <p class="firma">Con cariño, yo</p>
+    </div>
+
+    <div class="sobre-frente"></div>
+    <div class="sobre-solapa"><span class="sello">♥</span></div>
+    <p class="pista">Toca el sobre para abrirlo</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const { lerp, smoothstep } = THREE.MathUtils;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const ENV = 0.35;
+
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.15, 0);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.0;
+controls.minDistance = 5;
+controls.maxDistance = 30;
+controls.maxPolarAngle = Math.PI * 0.62;
+
+// ---------- Luces ----------
+scene.add(new THREE.AmbientLight(0xb9a0ff, 0.15));
+const key = new THREE.DirectionalLight(0xfff1e0, 2.6);
+key.position.set(3.5, 4.5, 8);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4.5, bottom: -4, near: 1, far: 22 });
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; key.shadow.radius = 4;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x9d5cff, 1.8); rim.position.set(-6, 3, -5); scene.add(rim);
+const fill = new THREE.PointLight(0xc77dff, 8, 12); fill.position.set(-2, 3.8, 3); scene.add(fill);
+
+// pseudo-aleatorio fijo, para que el ramo sea siempre igual
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// ---------- Pétalo (ancho, redondeado, ahuecado; el atributo color guarda el sombreado) ----------
+function petalGeometry(cup, curl, belly) {
+  const g = new THREE.PlaneGeometry(1, 1, 10, 14);
+  const p = g.attributes.position, shade = [];
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i), v = p.getY(i) + 0.5;
+    const w = (0.14 + 0.86 * Math.pow(v, 0.6)) * Math.sqrt(Math.max(0, 1 - Math.pow(v, 5)));
+    const x = u * w, c = smoothstep(v, 0.55, 1);
+    const z = -cup * x * x + belly * Math.sin(Math.PI * v) + curl * c * c + 0.018 * Math.sin(u * 19) * v * v;
+    p.setXYZ(i, x, v - curl * 0.35 * c * c, z);
+    const s = 0.32 + 0.68 * smoothstep(v, 0, 0.75) + 0.1 * Math.abs(u) * 2 * v;
+    shade.push(s, s, s);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
+  return g;
+}
+const P_IN = petalGeometry(1.9, 0.0, 0.10);
+const P_MID = petalGeometry(1.4, 0.16, 0.12);
+const P_OUT = petalGeometry(0.95, 0.38, 0.10);
+
+const petalMat = new THREE.MeshPhysicalMaterial({
+  vertexColors: true, side: THREE.DoubleSide, roughness: 0.62,
+  sheen: 1, sheenRoughness: 0.45, sheenColor: 0xd9b8ff, envMapIntensity: ENV });
+
+const M = () => new THREE.Matrix4();
+
+// ---------- Rosa: pétalos en espiral, del capullo cerrado a los pétalos abiertos ----------
+function roseGeometry(base) {
+  const parts = [], n = 32;
+  for (let k = 0; k < n; k++) {
+    const f = k / (n - 1);
+    const g = (f < 0.3 ? P_IN : f < 0.65 ? P_MID : P_OUT).clone();
+    const w = lerp(0.26, 0.82, f) * (0.94 + rnd() * 0.12);
+    const len = lerp(0.34, 0.8, Math.pow(f, 0.8)) * (0.94 + rnd() * 0.12);
+    const tilt = lerp(0.04, 1.2, Math.pow(f, 1.3)) + (rnd() - 0.5) * 0.1;
+    g.applyMatrix4(M().makeRotationY(k * 2.39996 + (rnd() - 0.5) * 0.3)
+      .multiply(M().makeTranslation(0, -0.14 * f, 0.015 + 0.09 * f))
+      .multiply(M().makeRotationX(tilt))
+      .multiply(M().makeScale(w, len, w * lerp(1.1, 0.75, f))));
+    const c = base.clone().offsetHSL((rnd() - 0.5) * 0.025, 0, lerp(-0.1, 0.07, f) + (rnd() - 0.5) * 0.04);
+    const col = g.attributes.color;
+    for (let i = 0; i < col.count; i++) { const s = col.getX(i); col.setXYZ(i, c.r * s, c.g * s, c.b * s); }
+    parts.push(g);
+  }
+  const merged = mergeGeometries(parts);
+  merged.computeVertexNormals();
+  return merged;
+}
+
+const stemMat = new THREE.MeshStandardMaterial({ color: 0x2c6636, roughness: 0.7, envMapIntensity: ENV });
+
+// ---------- Ramo ----------
+const bouquet = new THREE.Group();
+scene.add(bouquet);
+const UP = new THREE.Vector3(0, 1, 0);
+const TIE = -0.9;
+const PALETTE = [0x6b2fc9, 0x8446e0, 0x9b5cf0, 0xb48cff, 0x5a1fb0, 0x8e3bd0, 0xa070f5].map(c => new THREE.Color(c));
+const dirFrom = (polar, az) => new THREE.Vector3(Math.sin(polar) * Math.cos(az), Math.cos(polar), Math.sin(polar) * Math.sin(az));
+const stemCurve = (dir, head) => new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-dir.x * 0.3, -2.7 - rnd() * 0.15, -dir.z * 0.3),
+  new THREE.Vector3(dir.x * 0.07, TIE, dir.z * 0.07),
+  new THREE.Vector3(head.x * 0.5, head.y * 0.5 - 0.1, head.z * 0.5),
+  head,
+]);
+
+const N = 19;
+for (let i = 0; i < N; i++) {
+  const dir = dirFrom(0.95 * Math.sqrt(i / (N - 1)), i * 2.39996);
+  const head = dir.clone().multiplyScalar(2.0 + rnd() * 0.3).add(new THREE.Vector3(0, 0.2, 0));
+
+  const rose = new THREE.Mesh(roseGeometry(PALETTE[i % PALETTE.length]), petalMat);
+  rose.position.copy(head);
+  rose.quaternion.setFromUnitVectors(UP, dir.clone().add(new THREE.Vector3(rnd() - 0.5, 0, rnd() - 0.5).multiplyScalar(0.25)).normalize());
+  const s = 0.6 + rnd() * 0.16;
+  rose.scale.setScalar(s);
+  bouquet.add(rose);
+
+  const calyx = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.3, 12), stemMat);
+  calyx.position.copy(head).addScaledVector(dir, -0.2 * s);
+  calyx.quaternion.setFromUnitVectors(UP, dir.clone().negate());
+  calyx.scale.setScalar(s);
+  bouquet.add(calyx);
+
+  const curve = stemCurve(dir, head);
+  bouquet.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.032, 8), stemMat));
+}
+
+// Espigas de lavanda entre las rosas
+const SPRIGS = 10, BUDS = 46;
+const budMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.034, 8, 6),
+  new THREE.MeshStandardMaterial({ roughness: 0.8, envMapIntensity: ENV }), SPRIGS * BUDS);
+const dummy = new THREE.Object3D(), col = new THREE.Color();
+for (let sIdx = 0; sIdx < SPRIGS; sIdx++) {
+  const dir = dirFrom(0.3 + rnd() * 0.7, sIdx * 2.39996 + 1.1);
+  const tip = dir.clone().multiplyScalar(2.75 + rnd() * 0.3).add(new THREE.Vector3(0, 0.2, 0));
+  const curve = stemCurve(dir, tip);
+  bouquet.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.014, 6), stemMat));
+  for (let j = 0; j < BUDS; j++) {
+    const f = j / (BUDS - 1), t = 0.7 + 0.3 * f;
+    const tan = curve.getTangent(t);
+    const side = new THREE.Vector3().randomDirection().cross(tan).normalize();
+    dummy.position.copy(curve.getPoint(t)).addScaledVector(side, 0.045 * (1 - 0.6 * f));
+    dummy.quaternion.setFromUnitVectors(UP, tan.clone().addScaledVector(side, 0.8).normalize());
+    const k = (0.8 + rnd() * 0.5) * (1 - 0.35 * f);
+    dummy.scale.set(k, k * 2.1, k);
+    dummy.updateMatrix();
+    budMesh.setMatrixAt(sIdx * BUDS + j, dummy.matrix);
+    budMesh.setColorAt(sIdx * BUDS + j, col.setHSL(0.72 + rnd() * 0.04, 0.55, 0.42 + rnd() * 0.2));
+  }
+}
+bouquet.add(budMesh);
+
+// Paniculata (florecitas blancas de relleno)
+const GYP = 80;
+const gyp = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.028, 1),
+  new THREE.MeshStandardMaterial({ color: 0xf3ebff, roughness: 0.9, envMapIntensity: ENV }), GYP);
+const twigs = [];
+for (let i = 0; i < GYP; i++) {
+  const pnt = dirFrom(Math.acos(1 - rnd() * 0.5), rnd() * 6.283).multiplyScalar(2.3 + rnd() * 0.35);
+  pnt.y += 0.2;
+  dummy.position.copy(pnt); dummy.quaternion.identity(); dummy.scale.setScalar(0.7 + rnd() * 0.7); dummy.updateMatrix();
+  gyp.setMatrixAt(i, dummy.matrix);
+  twigs.push(pnt.x * 0.55, pnt.y * 0.55, pnt.z * 0.55, pnt.x, pnt.y, pnt.z);
+}
+bouquet.add(gyp);
+const twigGeo = new THREE.BufferGeometry();
+twigGeo.setAttribute('position', new THREE.Float32BufferAttribute(twigs, 3));
+bouquet.add(new THREE.LineSegments(twigGeo, new THREE.LineBasicMaterial({ color: 0x3f7a48 })));
+
+// ---------- Envoltorio ----------
+// Textura del papel: fibra, lunares y ribete en el borde superior
+function paperTexture(base, dot, trim) {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 7000; i++) {
+    x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)';
+    x.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 3, 1);
+  }
+  if (dot) {
+    x.fillStyle = dot;
+    for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) {
+      x.beginPath(); x.arc(q * 64 + (r % 2 ? 32 : 0) + 16, 70 + r * 58, 6, 0, 6.3); x.fill();
+    }
+  }
+  x.fillStyle = trim; x.fillRect(0, 8, 512, 7); x.fillRect(0, 22, 512, 2);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(6, 1); t.anisotropy = 8;
+  return t;
+}
+// Relieve: arrugas que nacen en el lazo y suben por el papel
+function crinkleTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d');
+  x.fillStyle = '#808080'; x.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 260; i++) {
+    const px = Math.random() * 512, py = Math.random() * 512, len = 40 + Math.random() * 260;
+    x.strokeStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.22)';
+    x.lineWidth = 1 + Math.random() * 3;
+    x.beginPath(); x.moveTo(px, py);
+    x.lineTo(px + (Math.random() - 0.5) * 70, py + len); x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping; t.repeat.set(4, 1);
+  return t;
+}
+const CRINKLE = crinkleTexture();
+
+// Hoja de papel enrollada en cono: se solapa sobre sí misma, con pliegues, picos y borde ondulado
+function wrap({ rTop, height, back, phase, ruffle = 0.012, mat }) {
+  const g = new THREE.CylinderGeometry(1, 1, 1, 220, 32, true);
+  const p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const u = uv.getX(i), v = uv.getY(i);
+    const a = phase + u * Math.PI * 2 * 1.13;                    // 13 % de solape
+    const rim = smoothstep(v, 0.6, 1);
+    const r = lerp(0.2, rTop, Math.pow(v, 1.1)) * (1 + 0.07 * u)  // espiral: se ve la solapa
+            + 0.035 * v * Math.sin(a * 9 + phase)                // pliegues grandes
+            + 0.02 * Math.sin(a * 17 + phase * 2) * Math.sin(v * Math.PI) // arrugas
+            + ruffle * rim * Math.sin(a * 31)                    // borde ondulado
+            + 0.2 * rim * rim;                                   // el borde se abre
+    const d = a - back;
+    const y = TIE - 0.05 + v * height * (1 + 0.13 * Math.cos(d) + 0.09 * Math.cos(2 * d))
+            + rim * 0.04 * Math.sin(a * 13 + phase);
+    p.setXYZ(i, Math.sin(a) * r, y, Math.cos(a) * r);   // sin/cos en este orden: normales hacia fuera
+  }
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({
+    side: THREE.DoubleSide, roughness: 0.82, bumpMap: CRINKLE, bumpScale: 0.5,
+    sheen: 0.4, sheenColor: 0xffffff, envMapIntensity: ENV, ...mat }));
+}
+// 1) papel interior oscuro  2) papel de seda translúcido  3) papel exterior con lunares y ribete
+bouquet.add(wrap({ rTop: 1.5, height: 2.25, back: 2.2, phase: 1.3,
+  mat: { map: paperTexture('#4a2388', null, '#c9a2ff') } }));
+bouquet.add(wrap({ rTop: 1.58, height: 2.12, back: 4.0, phase: 2.6, ruffle: 0.05,
+  mat: { color: 0xf4ecff, transparent: true, opacity: 0.55, roughness: 0.6, depthWrite: false } }));
+bouquet.add(wrap({ rTop: 1.66, height: 1.9, back: 0.4, phase: 0,
+  mat: { map: paperTexture('#d8c8f7', '#f6f0ff', '#7b46d6') } }));
+
+// Tarjetita colgando del lazo
+const tag = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.012),
+  new THREE.MeshStandardMaterial({ color: 0xf6f0ff, roughness: 0.9, envMapIntensity: ENV }));
+tag.position.set(0.46, -1.32, 0.46); tag.rotation.set(0.15, 0.2, -0.3);
+bouquet.add(tag);
+bouquet.add(new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -0.8, 0.38), new THREE.Vector3(0.4, -1.13, 0.46)]),
+  new THREE.LineBasicMaterial({ color: 0xe8dcff })));
+
+// Lazo de raso
+const ribbonMat = new THREE.MeshPhysicalMaterial({ color: 0xb98cff, roughness: 0.35, sheen: 1, sheenColor: 0xffffff, envMapIntensity: 0.8 });
+const band = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.055, 12, 48), ribbonMat);
+band.rotation.x = Math.PI / 2; band.position.y = -0.8; band.scale.z = 1.9;
+bouquet.add(band);
+for (const sgn of [-1, 1]) {
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.035, 10, 32), ribbonMat);
+  loop.position.set(sgn * 0.2, -0.78, 0.34); loop.rotation.z = sgn * 0.5; loop.scale.set(1.25, 0.75, 1.6);
+  bouquet.add(loop);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6, 0.012), ribbonMat);
+  tail.position.set(sgn * 0.11, -1.13, 0.35); tail.rotation.z = sgn * 0.3;
+  bouquet.add(tail);
+}
+const knot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), ribbonMat);
+knot.position.set(0, -0.8, 0.36);
+bouquet.add(knot);
+
+bouquet.traverse(o => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } });
+
+// ---------- Clic en la tarjetita → sobre → carta ----------
+const AQUA = new THREE.Color(0x5ec8c2);
+tag.material.emissive = AQUA;
+const hit = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.75, 0.35), new THREE.MeshBasicMaterial({ visible: false }));
+tag.add(hit);                                       // zona de clic más grande que la tarjeta
+
+const capa = document.getElementById('sobre-capa');
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+const sobreTarjeta = e => {
+  ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  return ray.intersectObject(hit).length > 0;
+};
+let downX = 0, downY = 0;
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; });
+cv.addEventListener('pointermove', e => { cv.style.cursor = sobreTarjeta(e) ? 'pointer' : 'grab'; });
+cv.addEventListener('pointerup', e => {             // solo cuenta si no fue un arrastre para girar
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) < 6 && sobreTarjeta(e)) {
+    capa.classList.add('abierto'); capa.setAttribute('aria-hidden', 'false');
+    controls.autoRotate = false;
+  }
+});
+function cerrarCarta() {
+  capa.classList.remove('abierto', 'leyendo'); capa.setAttribute('aria-hidden', 'true');
+  controls.autoRotate = true;
+}
+document.getElementById('sobre').addEventListener('click', e => { e.stopPropagation(); capa.classList.add('leyendo'); });
+capa.addEventListener('click', cerrarCarta);        // clic fuera del sobre o en la ×
+addEventListener('keydown', e => { if (e.key === 'Escape') cerrarCarta(); });
+
+// Destellos flotantes
+const sp = [];
+for (let i = 0; i < 300; i++) {
+  const v = new THREE.Vector3().randomDirection().multiplyScalar(3.4 + Math.random() * 4.5);
+  sp.push(v.x, v.y, v.z);
+}
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+  color: 0xc9a2ff, size: 0.04, transparent: true, opacity: 0.7,
+  blending: THREE.AdditiveBlending, depthWrite: false }));
+scene.add(sparks);
+
+// ---------- Ajuste de tamaño ----------
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  const tan = Math.tan(THREE.MathUtils.degToRad(20));
+  const dist = Math.max(9 / (2 * tan), 5.2 / (2 * tan * camera.aspect));   // deja sitio a los textos
+  camera.position.sub(controls.target).setLength(dist).add(controls.target);
+  camera.updateProjectionMatrix();
+}
+camera.position.set(0, 2.2, 12);
+addEventListener('resize', resize);
+resize();
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const t = clock.getElapsedTime();
+  bouquet.rotation.z = Math.sin(t * 0.7) * 0.02;
+  bouquet.position.y = Math.sin(t * 0.9) * 0.04;
+  tag.material.emissiveIntensity = 0.35 + 0.3 * Math.sin(t * 3);   // la tarjeta late para invitar al clic
+  sparks.rotation.y = t * 0.03;
+  sparks.material.opacity = 0.5 + Math.sin(t * 1.7) * 0.2;
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
