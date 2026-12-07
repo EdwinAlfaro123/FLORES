@@ -76,13 +76,17 @@
   .leyendo .pista { opacity: 0; }
 
   .carta {
-    position: absolute; left: 50%; top: 50%; z-index: 1; width: min(540px, 90vw); max-height: 80vh; overflow: auto;
+    position: absolute; left: 50%; top: 50%; z-index: 1; width: min(540px, 90vw); max-height: 80vh; overflow: hidden;
     transform: translate(-50%, -20%) scale(.6); opacity: 0; pointer-events: none; cursor: default;
-    padding: 58px 46px 44px; border-radius: 6px; text-align: left;
+    padding: 22px 16px; border-radius: 6px; text-align: left;
     background: #FAEADC; color: #5A3D2E;
     border-top: 10px solid var(--aqua);
     box-shadow: inset 0 0 0 12px #FAEADC, inset 0 0 0 13.5px var(--aqua), 0 30px 70px rgba(0, 0, 0, .6);
     font-family: "Cormorant Garamond", Georgia, serif; font-size: clamp(1.05rem, 2.4vw, 1.25rem); line-height: 1.7;
+  }
+  /* el texto se desplaza por dentro del marco, sin pasar por detrás de él */
+  .carta-texto {
+    max-height: calc(80vh - 54px); overflow: auto; padding: 30px 30px 20px;
     scrollbar-width: thin; scrollbar-color: #C8A48A transparent;
   }
   .carta h2 {
@@ -136,19 +140,19 @@
     <div class="sobre-fondo"></div>
 
     <!-- ✏️ CARTA: cambia aquí el texto de la carta -->
-    <div class="carta">
-      <h2>Por qué me enamoré de ti</h2>
-      <p>Mi amor:</p>
-      <p>Muchas veces me has preguntado qué fue lo que me enamoró de ti, y nunca he sabido responder con una sola cosa. Hoy quiero intentarlo bien, aunque te adelanto la respuesta: fue todo.</p>
-      <p>Me enamoré de tu sonrisa, de esa que te cambia la cara entera y me arregla el día sin que te des cuenta. De tu mirada, que dice más que cualquier palabra. De tu voz cuando me cuentas algo que te emociona, de tus manos, de la forma en que caminas, de cómo te ves cuando crees que nadie te está mirando. Para mí eres la mujer más hermosa que existe, incluso —y sobre todo— los días en que tú no te lo crees.</p>
-      <p>Me enamoré de tu forma de ser. De lo noble que eres, de cómo te preocupas por la gente que quieres, de tu risa, de tu inteligencia, de la fuerza con la que sigues adelante cuando las cosas se ponen difíciles. De que contigo puedo ser yo mismo, sin máscaras, y aun así me sigues eligiendo.</p>
-      <p>Y también me enamoré de tus defectos. De tu terquedad, de tus enojos que duran poco, de tus días malos, de tus miedos y de tus inseguridades. No te quiero «a pesar» de ellos: te quiero con ellos, porque también son tú. No me enamoré de alguien perfecto; me enamoré de alguien real, y eso vale muchísimo más.</p>
-      <p>Me enamoré de las cosas pequeñas: de tus manías, de tus mensajes, de cómo pronuncias mi nombre, de los silencios cómodos a tu lado. De cómo haces que un día cualquiera se sienta especial solo porque estás en él.</p>
-      <p>Así que, si alguna vez dudas de por qué te quiero, vuelve a leer esta carta. La respuesta siempre va a ser la misma: por todo lo que eres. Y si tuviera que volver a elegir, te elegiría a ti, una y mil veces.</p>
-      <p>Estas flores no se marchitan, igual que lo que siento por ti.</p>
+    <div class="carta"><div class="carta-texto">
+      <h2>Por qué me gustas</h2>
+      <p>Hola, tú:</p>
+      <p>Antes que nada, gracias. Gracias por darme la oportunidad de conocerte mejor y de que veamos, sin prisa, a dónde nos lleva esto. Sé que todavía no somos nada oficial, y está bien así. No te escribo para apurarte ni para pedirte nada: solo quiero que sepas, con calma y con sinceridad, por qué me gustas.</p>
+      <p>Me gustas por fuera, no te lo voy a negar. Me gusta tu sonrisa, que te cambia la cara entera y me mejora el día sin que te des cuenta. Me gusta tu mirada, tu voz cuando me cuentas algo que te emociona, y cómo te ves cuando crees que nadie te está viendo. Eres muy bonita, incluso los días en que tú no te lo crees.</p>
+      <p>Pero lo que de verdad me atrapó fue tu forma de ser. Lo noble que eres, cómo te preocupas por la gente que quieres, tu risa, lo inteligente que eres, las ganas con las que haces las cosas. Me gusta que contigo puedo ser yo mismo, y que hablar contigo se me pasa volando.</p>
+      <p>Y también me gustan las cosas que tú llamarías defectos. Tu terquedad, tus enojos que duran poco, tus días malos, tus inseguridades. No me gustas «a pesar» de eso: me gustas con eso, porque también eres tú. No busco a alguien perfecto; me gusta alguien real, y esa eres tú.</p>
+      <p>Me gustan además las cosas pequeñas: tus manías, tus mensajes, cómo dices mi nombre, y esa manera tuya de hacer que un día cualquiera se sienta distinto solo porque apareces en él.</p>
+      <p>No sé qué va a pasar entre nosotros, y no quiero adelantarme. Lo que sí sé es que quiero seguir conociéndote, a tu ritmo, y ganarme poco a poco un lugar en tu vida. Pase lo que pase, quería que supieras que alguien te mira así.</p>
+      <p>Estas flores son para ti. No se marchitan, así que puedes volver a ellas cuando quieras.</p>
       <p class="adorno">❀❀❀</p>
-      <p class="firma">Con todo mi amor, siempre tuyo</p>
-    </div>
+      <p class="firma">Con cariño, yo</p>
+    </div></div>
 
     <div class="sobre-frente"></div>
     <div class="sobre-solapa"><span class="sello">♥</span></div>
